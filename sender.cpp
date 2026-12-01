@@ -27,7 +27,6 @@ int wmain(int argc, const wchar_t* argv[])
   struct addrinfo *result = NULL, *ptr = NULL, hints;
   int iResult;
 
-  // Initialize Winsock
   iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
   if (iResult != 0)
   {
@@ -40,7 +39,6 @@ int wmain(int argc, const wchar_t* argv[])
   hints.ai_socktype = SOCK_STREAM;
   hints.ai_protocol = IPPROTO_TCP;
 
-  // Resolve the server address and port
   iResult = getaddrinfo(DEFAULT_IP, DEFAULT_PORT, &hints, &result);
   if (iResult != 0)
   {
@@ -49,11 +47,9 @@ int wmain(int argc, const wchar_t* argv[])
     return 1;
   }
 
-  // Attempt to connect to an address until one succeeds
   for (ptr = result; ptr != NULL; ptr = ptr->ai_next)
   {
 
-    // Create a SOCKET for connecting to server
     ConnectSocket = socket(ptr->ai_family, ptr->ai_socktype, ptr->ai_protocol);
     if (ConnectSocket == INVALID_SOCKET)
     {
@@ -62,7 +58,6 @@ int wmain(int argc, const wchar_t* argv[])
       return 1;
     }
 
-    // Connect to server.
     iResult = connect(ConnectSocket, ptr->ai_addr, static_cast< int >(ptr->ai_addrlen));
     if (iResult == SOCKET_ERROR)
     {
@@ -91,7 +86,6 @@ int wmain(int argc, const wchar_t* argv[])
     return 1;
   }
 
-  // Send an initial buffer
   iResult = TransmitFile(ConnectSocket, file, 0, 0, NULL, NULL, 0);
   CloseHandle(file);
 
@@ -105,7 +99,6 @@ int wmain(int argc, const wchar_t* argv[])
 
   printf("File has been sent\n");
 
-  // shutdown the connection since no more data will be sent
   iResult = shutdown(ConnectSocket, SD_SEND);
   if (iResult == SOCKET_ERROR)
   {
@@ -115,7 +108,6 @@ int wmain(int argc, const wchar_t* argv[])
     return 1;
   }
 
-  // cleanup
   closesocket(ConnectSocket);
   WSACleanup();
 

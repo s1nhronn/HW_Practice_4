@@ -28,7 +28,6 @@ int wmain(int argc, const wchar_t* argv[])
   struct addrinfo* result = NULL;
   struct addrinfo hints;
 
-  // Initialize Winsock
   iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
   if (iResult != 0)
   {
@@ -42,7 +41,6 @@ int wmain(int argc, const wchar_t* argv[])
   hints.ai_protocol = IPPROTO_TCP;
   hints.ai_flags = AI_PASSIVE;
 
-  // Resolve the server address and port
   iResult = getaddrinfo(NULL, DEFAULT_PORT, &hints, &result);
   if (iResult != 0)
   {
@@ -51,7 +49,6 @@ int wmain(int argc, const wchar_t* argv[])
     return 1;
   }
 
-  // Create a SOCKET for the server to listen for client connections.
   ListenSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
   if (ListenSocket == INVALID_SOCKET)
   {
@@ -61,7 +58,6 @@ int wmain(int argc, const wchar_t* argv[])
     return 1;
   }
 
-  // Setup the TCP listening socket
   iResult = bind(ListenSocket, result->ai_addr, static_cast< int >(result->ai_addrlen));
   if (iResult == SOCKET_ERROR)
   {
@@ -83,7 +79,6 @@ int wmain(int argc, const wchar_t* argv[])
     return 1;
   }
 
-  // Accept a client socket
   ClientSocket = accept(ListenSocket, NULL, NULL);
   if (ClientSocket == INVALID_SOCKET)
   {
@@ -93,7 +88,6 @@ int wmain(int argc, const wchar_t* argv[])
     return 1;
   }
 
-  // No longer need server socket
   closesocket(ListenSocket);
 
   HANDLE file = CreateFileW(argv[1], GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
@@ -148,7 +142,6 @@ int wmain(int argc, const wchar_t* argv[])
 
   CloseHandle(file);
 
-  // shutdown the connection since we're done
   iResult = shutdown(ClientSocket, SD_SEND);
   if (iResult == SOCKET_ERROR)
   {
@@ -158,7 +151,6 @@ int wmain(int argc, const wchar_t* argv[])
     return 1;
   }
 
-  // cleanup
   closesocket(ClientSocket);
   WSACleanup();
 
