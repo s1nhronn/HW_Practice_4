@@ -1,22 +1,24 @@
-#include <handleapi.h>
 #define WIN32_LEAN_AND_MEAN
 
+#include <cstdio>
+#include <cstdlib>
+#include <handleapi.h>
 #include <mswsock.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <windows.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
-// Need to link with Ws2_32.lib
-#pragma comment(lib, "Ws2_32.lib")
-// #pragma comment (lib, "Mswsock.lib")
-
-#define DEFAULT_BUFLEN 512
+#define DEFAULT_BUFLEN 65536
 #define DEFAULT_PORT "27015"
 
-int main()
+int wmain(int argc, const wchar_t* argv[])
 {
+  if (argc < 2)
+  {
+    printf("Invalid count of arguments\n");
+    return 1;
+  }
+
   WSADATA wsaData;
   int iResult;
 
@@ -25,9 +27,6 @@ int main()
 
   struct addrinfo* result = NULL;
   struct addrinfo hints;
-
-  char recvbuf[DEFAULT_BUFLEN];
-  int recvbuflen = DEFAULT_BUFLEN;
 
   // Initialize Winsock
   iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
@@ -97,7 +96,7 @@ int main()
   // No longer need server socket
   closesocket(ListenSocket);
 
-  HANDLE file = CreateFileW(reinterpret_cast< const wchar_t* >("./output.txt"), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+  HANDLE file = CreateFileW(argv[1], GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
                             FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
   if (file == INVALID_HANDLE_VALUE)
   {
@@ -107,7 +106,7 @@ int main()
     return 1;
   }
 
-  char buf[65536];
+  char buf[DEFAULT_BUFLEN];
   int received = 0;
   while (true)
   {
@@ -118,6 +117,7 @@ int main()
       if (!WriteFile(file, buf, static_cast< DWORD >(received), &written, NULL))
       {
         printf("file write error: %lu\n", GetLastError());
+        CloseHandle(file);
         closesocket(ClientSocket);
         WSACleanup();
         return 1;
@@ -125,6 +125,7 @@ int main()
       else if (written != static_cast< DWORD >(received))
       {
         printf("file is not fully written\n");
+        CloseHandle(file);
         closesocket(ClientSocket);
         WSACleanup();
         return 1;
@@ -138,11 +139,14 @@ int main()
     else
     {
       printf("recv failed with error: %d\n", WSAGetLastError());
+      CloseHandle(file);
       closesocket(ClientSocket);
       WSACleanup();
       return 1;
     }
   }
+
+  CloseHandle(file);
 
   // shutdown the connection since we're done
   iResult = shutdown(ClientSocket, SD_SEND);

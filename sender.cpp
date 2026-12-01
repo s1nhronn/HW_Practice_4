@@ -1,29 +1,31 @@
 #define WIN32_LEAN_AND_MEAN
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <cstdio>
+#include <cstdlib>
+#include <errhandlingapi.h>
+#include <fileapi.h>
+#include <handleapi.h>
+#include <mswsock.h>
 #include <windows.h>
+#include <winnt.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
-// Need to link with Ws2_32.lib, Mswsock.lib, and Advapi32.lib
-#pragma comment(lib, "Ws2_32.lib")
-#pragma comment(lib, "Mswsock.lib")
-#pragma comment(lib, "AdvApi32.lib")
-
-#define DEFAULT_BUFLEN 512
 #define DEFAULT_PORT "27015"
 #define DEFAULT_IP "127.0.0.1"
 
-int main()
+int wmain(int argc, const wchar_t* argv[])
 {
+  if (argc < 2)
+  {
+    printf("Invalid count of arguments\n");
+    return 1;
+  }
+
   WSADATA wsaData;
   SOCKET ConnectSocket = INVALID_SOCKET;
   struct addrinfo *result = NULL, *ptr = NULL, hints;
-  const char* sendbuf = "this is a test";
-  char recvbuf[DEFAULT_BUFLEN];
   int iResult;
-  int recvbuflen = DEFAULT_BUFLEN;
 
   // Initialize Winsock
   iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
@@ -80,9 +82,20 @@ int main()
     return 1;
   }
 
+  HANDLE file = CreateFileW(argv[1], GENERIC_READ, 0, NULL, OPEN_EXISTING,
+                            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+
+  if (file == INVALID_HANDLE_VALUE)
+  {
+    printf("file open error: %lu\n", GetLastError());
+    return 1;
+  }
+
   // Send an initial buffer
-  iResult = send(ConnectSocket, sendbuf, static_cast< int >(strlen(sendbuf)), 0);
-  if (iResult == SOCKET_ERROR)
+  iResult = TransmitFile(ConnectSocket, file, 0, 0, NULL, NULL, 0);
+  CloseHandle(file);
+
+  if (!iResult)
   {
     printf("send failed with error: %d\n", WSAGetLastError());
     closesocket(ConnectSocket);
@@ -90,7 +103,7 @@ int main()
     return 1;
   }
 
-  printf("Bytes Sent: %d\n", iResult);
+  printf("File has been sent\n");
 
   // shutdown the connection since no more data will be sent
   iResult = shutdown(ConnectSocket, SD_SEND);
@@ -101,20 +114,6 @@ int main()
     WSACleanup();
     return 1;
   }
-
-  // Receive until the peer closes the connection
-  do
-  {
-
-    iResult = recv(ConnectSocket, recvbuf, recvbuflen, 0);
-    if (iResult > 0)
-      printf("Bytes received: %d\n", iResult);
-    else if (iResult == 0)
-      printf("Connection closed\n");
-    else
-      printf("recv failed with error: %d\n", WSAGetLastError());
-
-  } while (iResult > 0);
 
   // cleanup
   closesocket(ConnectSocket);
